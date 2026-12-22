@@ -1,0 +1,11 @@
+{
+  "projects": [
+    {
+      "id": "ai-recomp-coach",
+      "name": "ИИ-коуч (рекомпозиция и гипертрофия)",
+      "repo_path": "../ai-recomp-coach",
+      "stories_dir": "docs/stories",
+      "agent_command": "python start_factory.py --story {story_file}"
+    }
+  ]
+}

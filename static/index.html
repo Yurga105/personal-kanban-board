@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Локальная Kanban-доска AI-агентов</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">◩</span>
+        <div>
+          <h1>Локальная Kanban-доска</h1>
+          <p>Markdown в репозиториях · без БД и облака</p>
+        </div>
+      </div>
+
+      <form id="quickAddForm" class="quick-add" autocomplete="off">
+        <select id="quickProject" aria-label="Проект для новой идеи" required></select>
+        <input id="quickTitle" type="text" maxlength="300" placeholder="Идея или User Story — Enter, чтобы отправить в Inbox" required>
+        <button type="submit" class="button primary">Добавить</button>
+      </form>
+
+      <div class="filters" aria-label="Фильтры доски">
+        <select id="projectFilter" aria-label="Проект">
+          <option value="all">Все проекты</option>
+        </select>
+        <select id="typeFilter" aria-label="Тип">
+          <option value="">Все типы</option>
+          <option value="feature">feature</option>
+          <option value="bug">bug</option>
+          <option value="chore">chore</option>
+          <option value="spike">spike</option>
+          <option value="idea">idea</option>
+        </select>
+        <input id="tagFilter" type="search" placeholder="Тег">
+        <input id="searchFilter" type="search" placeholder="Поиск по ID, названию и тексту">
+      </div>
+    </header>
+
+    <div id="statusBar" class="status-bar" role="status" aria-live="polite"></div>
+    <div id="errorPanel" class="error-panel" hidden></div>
+
+    <main>
+      <div id="board" class="board" aria-label="Kanban-доска">
+        <div class="board-loading">Загрузка доски…</div>
+      </div>
+    </main>
+  </div>
+
+  <div id="storyModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <section class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalHeading">
+      <header class="modal-header">
+        <div>
+          <p id="modalProject" class="eyebrow"></p>
+          <h2 id="modalHeading">Карточка</h2>
+        </div>
+        <button type="button" class="icon-button" data-close-modal aria-label="Закрыть">✕</button>
+      </header>
+
+      <div class="modal-tabs" role="tablist">
+        <button type="button" class="tab active" data-tab="editor" role="tab">Карточка</button>
+        <button type="button" class="tab" data-tab="log" role="tab">Лог агента</button>
+      </div>
+
+      <div id="editorTab" class="modal-content" role="tabpanel">
+        <form id="storyForm" class="story-form">
+          <label class="field span-2">
+            <span>Заголовок</span>
+            <input id="fieldTitle" type="text" maxlength="300" required>
+          </label>
+
+          <label class="field">
+            <span>Тип</span>
+            <select id="fieldType">
+              <option value="feature">feature</option><option value="bug">bug</option>
+              <option value="chore">chore</option><option value="spike">spike</option>
+              <option value="idea">idea</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Приоритет</span>
+            <select id="fieldPriority">
+              <option value="low">low</option><option value="medium">medium</option>
+              <option value="high">high</option><option value="critical">critical</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Исполнитель</span>
+            <select id="fieldAssignee">
+              <option value="human">human</option><option value="agent">agent</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Размер</span>
+            <select id="fieldEstimate">
+              <option value="XS">XS</option><option value="S">S</option>
+              <option value="M">M</option><option value="L">L</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Теги (через запятую)</span>
+            <input id="fieldTags" type="text" placeholder="parser, workout">
+          </label>
+          <label class="field">
+            <span>Ветка</span>
+            <input id="fieldBranch" type="text" placeholder="feature/us-001-parser">
+          </label>
+          <label class="field span-2">
+            <span>Blocked by (ID через запятую)</span>
+            <input id="fieldBlockedBy" type="text" placeholder="US-001, US-004">
+          </label>
+
+          <div class="system-info span-2" id="systemInfo"></div>
+
+          <label class="field span-2">
+            <span>Markdown-секции и чек-лист Definition of Done</span>
+            <textarea id="fieldBody" rows="15" spellcheck="false"></textarea>
+          </label>
+
+          <div class="move-controls span-2">
+            <select id="moveColumn" aria-label="Целевая колонка">
+              <option value="inbox">Входящие</option>
+              <option value="ready">Готово к работе</option>
+              <option value="implement">В работе / Агент</option>
+              <option value="review">Проверка</option>
+              <option value="done">Готово</option>
+            </select>
+            <button type="button" id="moveButton" class="button">Переместить</button>
+          </div>
+
+          <footer class="modal-actions span-2">
+            <button type="button" id="copyPromptButton" class="button">Скопировать промпт</button>
+            <button type="button" id="runAgentButton" class="button accent">Запустить агента</button>
+            <button type="submit" class="button primary">Сохранить</button>
+          </footer>
+        </form>
+      </div>
+
+      <div id="logTab" class="modal-content log-view" role="tabpanel" hidden>
+        <div class="log-toolbar">
+          <button type="button" id="refreshLogButton" class="button small">Обновить</button>
+          <span id="logMeta">Лог ещё не запрашивался</span>
+        </div>
+        <pre id="logOutput">Запустите агента, чтобы увидеть вывод.</pre>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>

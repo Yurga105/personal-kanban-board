@@ -1,0 +1,11 @@
+{
+  "projects": [
+    {
+      "id": "ai-recomp-coach",
+      "name": "ИИ-коуч (рекомпозиция и гипертрофия)",
+      "repo_path": "./demo/ai-recomp-coach",
+      "stories_dir": "docs/stories",
+      "agent_command": "python -c \"import pathlib, sys; print('Demo agent получил:', pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'))\" {story_file}"
+    }
+  ]
+}
